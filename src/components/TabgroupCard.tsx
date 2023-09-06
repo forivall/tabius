@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { Colors } from "../const";
+import { Colors, DragHandler } from "../const";
 import GroupDetails from "./GroupDetails";
 import { TrafficLightButton } from "./TrafficLightButton";
 
@@ -13,6 +13,10 @@ export function truncateText(text?: string, length = 18) {
 	}
 }
 
+function dragProps(onDragStart: DragHandler) {
+	return { draggable: true, onDragStart };
+}
+
 type TabgroupCardProps = {
 	id: number;
 	name?: string;
@@ -23,7 +27,7 @@ type TabgroupCardProps = {
 		color: chrome.tabGroups.ColorEnum,
 		name?: string
 	) => Promise<void>;
-	closeHandler: (id: number) => void;
+	closedHandler: (id: number, merged?: { targetGroupId: number, tabs: chrome.tabs.Tab[] }) => void;
 };
 
 export default function TabgroupCard({
@@ -32,7 +36,7 @@ export default function TabgroupCard({
 	color,
 	collapsed = false,
 	saveHandler,
-	closeHandler,
+	closedHandler,
 }: // count,
 TabgroupCardProps) {
 	const [count, setCount] = useState(0);
@@ -52,6 +56,9 @@ TabgroupCardProps) {
 
 	function toggleGroupDetails(e: MouseEvent) {
 		setGroupDetailOpen((prev) => !prev);
+	}
+	function onDragStart(e: DragEvent) {
+		e.dataTransfer?.setData("text", `${id}`);
 	}
 
 	async function minimizeGroup(e?: MouseEvent) {
@@ -75,9 +82,20 @@ TabgroupCardProps) {
 		} catch (error) {}
 	}
 
-	function closeGroup(e?: MouseEvent) {
+	async function closeGroup(e?: MouseEvent) {
 		e?.stopImmediatePropagation();
-		closeHandler(id);
+
+		const queryInfo = {
+			groupId: id,
+		};
+		try {
+			const tabsToClose = await chrome.tabs.query(queryInfo);
+			const tabIds = tabsToClose
+				.map(({ id }) => id)
+				.filter((tabId): tabId is number => typeof tabId === "number");
+			await chrome.tabs.remove(tabIds);
+			closedHandler(id);
+		} catch (err) {}
 	}
 
 	return (
@@ -90,7 +108,9 @@ TabgroupCardProps) {
 			<div
 				className="tabgroupCard"
 				title="Click to open"
-				onClick={toggleGroupDetails}>
+				onClick={toggleGroupDetails}
+				{...dragProps(onDragStart)}
+			>
 				<div className="tabgroupData">
 					<span className="tabgroupName">{truncateText(name)}</span>
 					<span className="tabgroupCount">{count}</span>
@@ -121,7 +141,7 @@ TabgroupCardProps) {
 					+ Save this tab group
 				</div>
 			)}
-			{groupDetailIsOpen && <GroupDetails id={id} />}
+			{groupDetailIsOpen && <GroupDetails id={id} closedHandler={closedHandler} />}
 		</div>
 	);
 }

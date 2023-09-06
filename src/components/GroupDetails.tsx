@@ -1,13 +1,26 @@
 import { useEffect, useState } from "preact/hooks";
 import { truncateText } from "./TabgroupCard";
 import { TrafficLightButton } from "./TrafficLightButton";
+import { DragHandler } from "../const";
 
 type GroupDetailsProps = {
 	id: number;
+	closedHandler: (id: number) => void;
 };
 
-export default function GroupDetails({ id }: GroupDetailsProps) {
-	const [gDetails, setGDetails] = useState<chrome.tabs.Tab[]>();
+function dropProps(onDrop: DragHandler) {
+	const onDragOver: DragHandler = (e) => {
+		e.preventDefault();
+		const { dataTransfer } = e;
+		if (dataTransfer) {
+			dataTransfer.dropEffect = "move";
+		}
+	};
+	return { onDragOver, onDrop };
+}
+
+export default function GroupDetails({ id, closedHandler }: GroupDetailsProps) {
+	const [gDetails, setGDetails] = useState<chrome.tabs.Tab[]>([]);
 
 	useEffect(() => {
 		fetchGroupDetails();
@@ -35,7 +48,7 @@ export default function GroupDetails({ id }: GroupDetailsProps) {
 	}
 
 	async function fetchGroupDetails() {
-		const queryInfo = {
+		const queryInfo: chrome.tabs.QueryInfo = {
 			groupId: id,
 		};
 		try {
@@ -45,9 +58,26 @@ export default function GroupDetails({ id }: GroupDetailsProps) {
 		} catch (error) {}
 	}
 
+	async function mergeGroup(e: DragEvent) {
+		const groupIdString = e.dataTransfer?.getData("text");
+		const groupId = groupIdString && parseInt(groupIdString, 10);
+		if (!groupId) {
+			return;
+		}
+		const otherTabs = await chrome.tabs.query({ groupId });
+		await chrome.tabs.group({
+			groupId: id,
+			tabIds: otherTabs
+				.map(({ id }) => id)
+				.filter((tabId): tabId is number => typeof tabId === "number"),
+		});
+		setGDetails([...gDetails, ...otherTabs]);
+		closedHandler(groupId);
+	}
+
 	return (
-		<div className="tabscontainer">
-			{gDetails?.map((tab) => (
+		<div className="tabscontainer" {...dropProps(mergeGroup)}>
+			{gDetails.map((tab) => (
 				<TabCard
 					key={tab.id}
 					id={tab.id}

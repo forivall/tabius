@@ -294,22 +294,10 @@ const ActionPage = () => {
 			showToastNotification("Storage error", "red");
 		}
 	}
+	function closedTabGroup(id: number) {
+		const newTG = tabGroups.filter((item) => item.id !== id);
 
-	async function closeTabGroup(id: number) {
-		const queryInfo = {
-			groupId: id,
-		};
-		try {
-			const tabsToClose = await chrome.tabs.query(queryInfo);
-			tabsToClose.forEach((item) => item.id && chrome.tabs.remove(item.id));
-			// should remove the entry from the popup here
-			// const a = document.getElementById(`tabcard${groupId}`); // ID can't be numbers :/
-			// a.remove();
-
-			const newTG = tabGroups.filter((item) => item.id !== id);
-
-			setTabGroups(newTG);
-		} catch (error) {}
+		setTabGroups(newTG);
 	}
 
 	function addToOpenTabGroups(tg: chrome.tabGroups.TabGroup) {
@@ -426,7 +414,7 @@ const ActionPage = () => {
 							id={tg.id}
 							collapsed={tg.collapsed}
 							saveHandler={saveTabGroup}
-							closeHandler={closeTabGroup}
+							closedHandler={closedTabGroup}
 						/>
 					))}
 				</div>
