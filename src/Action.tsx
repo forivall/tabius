@@ -196,6 +196,17 @@ const ActionPage = () => {
 		}
 	}
 
+	async function groupAllUngrouped() {
+		const tabs = await chrome.tabs.query({
+			windowId: chrome.windows.WINDOW_ID_CURRENT,
+			groupId: chrome.tabGroups.TAB_GROUP_ID_NONE,
+			pinned: false,
+		});
+		await chrome.tabs.group({
+			tabIds: tabs.map(({ id }) => id).filter((id): id is number => id != null),
+		});
+	}
+
 	async function toggleAllGroups(shouldCollapse: boolean) {
 		const queryInfo = {
 			windowId: -2,
@@ -363,6 +374,12 @@ const ActionPage = () => {
 					</div>
 				) : (
 					<div className="trafficLights">
+						<TrafficLightButton
+							onClick={groupAllUngrouped}
+							icon="/icons/combine.svg"
+							color="#e388e2"
+							tooltip="Group ungrouped unpinned tabs"
+						/>
 						<TrafficLightButton
 							onClick={minimizeAllGroups}
 							icon="/icons/minus.svg"
