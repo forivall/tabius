@@ -75,9 +75,9 @@ async function createTab(newtab: chrome.tabs.Tab) {
 
 	// checking maximum limitation
 
-	const maximumPropmise = await getOneStorageItem("maximum");
+	const maximumStorage = await getOneStorageItem("maximum");
 
-	if (maximumPropmise?.maximum && parseInt(maximumPropmise.maximum) > 1) {
+	if (maximumStorage?.maximum && maximumStorage.maximum > 1) {
 		if (!newGroup) {
 			//checking if its a new group
 			const tabsNumber = await getSingleGroupNumberOfTab(
@@ -85,7 +85,7 @@ async function createTab(newtab: chrome.tabs.Tab) {
 			);
 			// console.log("number of tabs", tabsNumber, maximumPropmise.maximum);
 
-			if (tabsNumber > parseInt(maximumPropmise.maximum)) {
+			if (tabsNumber > maximumStorage.maximum) {
 				// console.log("no group should be created");
 				maximumAchieved = true;
 
@@ -279,8 +279,16 @@ async function withCustomRule(url?: string): Promise<CustomRule | false> {
 	try {
 		const rules = await getOneStorageItem("customrules"); //chrome.storage.sync.get([K_CUSTOM_RULES]);
 		// console.log(rules?.customrules);
-		const rule = rules?.customrules?.find(
-			(item: CustomRule) => getHostname(item.url) === getHostname(url)
+		const { customrules } = rules ?? {};
+		if (!Array.isArray(customrules)) {
+			return false;
+		}
+		const u = new URL(url);
+		const rule = customrules.find(
+			(item: CustomRule) => {
+				const cru = new URL(item.url);
+				return cru.hostname === u.hostname && u.pathname.startsWith(cru.pathname);
+			}
 		);
 
 		return rule;

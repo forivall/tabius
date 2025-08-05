@@ -5,11 +5,14 @@ import CustomModal from "./CustomModal";
 import {
 	GROUP_BY,
 	GROUP_NAMING,
+	TabiusStorage,
 	getMultipleStorageItems,
+	storageDefaults,
 	tabiusAscii,
 } from "../const";
 import BlockModal from "./BlockModal";
 import ToastContextProvider, { ToastContext } from "../context/ToastContext";
+import { JSXInternal } from "preact/src/jsx";
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -19,9 +22,11 @@ import ToastContextProvider, { ToastContext } from "../context/ToastContext";
 
 const Settings = () => {
 	//Boolean values
-	const [lonely, setLonely] = useState(false);
-	const [autocollapse, setAutocollapse] = useState(false);
-	const [regardless, setRegardless] = useState(false);
+	const [lonely, setLonely] = useState(storageDefaults.lonely);
+	const [autocollapse, setAutocollapse] = useState(
+		storageDefaults.autocollapse,
+	);
+	const [regardless, setRegardless] = useState(storageDefaults.regardless);
 
 	//string values
 	const [groupby, setGroupby] = useState<GROUP_BY>("sot");
@@ -82,20 +87,17 @@ const Settings = () => {
 		// setOneStorageObject("regardless", regardless);
 
 		try {
-			chrome.storage.sync.set(
-				{
-					groupby: groupby,
-					naming: naming,
-					regardless: regardless,
-					maximum: maximum,
-					lonely: lonely,
-					autocollapse: autocollapse,
-				},
-				function () {
-					// Update status to let user know options were saved.
-					showToastNotification("Settings Saved", "green");
-				}
-			);
+			const newStorage: Partial<TabiusStorage> = {
+				groupby: groupby,
+				naming: naming,
+				regardless: regardless,
+				maximum: maximum,
+				lonely: lonely,
+				autocollapse: autocollapse,
+			};
+			await chrome.storage.sync.set(newStorage);
+			// Update status to let user know options were saved.
+			showToastNotification("Settings Saved", "green");
 		} catch (error) {
 			showToastNotification("Error saving item", "red");
 		}
@@ -111,25 +113,24 @@ const Settings = () => {
 		setRegardless((prev) => !prev);
 	}
 
-	
-	function handleMaximum(e: Event) {
-		const target = e.target as HTMLInputElement;
-		if (target.value) {
-			setMaximum(parseInt(target.value));
+	function handleMaximum(e: JSXInternal.TargetedEvent<HTMLInputElement>) {
+		const value = e.currentTarget.value;
+		if (value) {
+			setMaximum(parseInt(value));
 		}
 	}
 
-	function handleGroupBy(e: Event) {
-		const target = e.target as HTMLSelectElement;
-		if (target.value) {
-			setGroupby(target.value as GROUP_BY);
+	function handleGroupBy(e: JSXInternal.TargetedEvent<HTMLSelectElement>) {
+		const value = e.currentTarget.value;
+		if (value) {
+			setGroupby(value as GROUP_BY);
 		}
 	}
 
-	function handleNaming(e: HTMLElementEventMap["select"]) {
-		const target = e.target as HTMLSelectElement;
-		if (target.value) {
-			setNaming(target.value as GROUP_NAMING);
+	function handleNaming(e: JSXInternal.TargetedEvent<HTMLSelectElement>) {
+		const value = e.currentTarget.value;
+		if (value) {
+			setNaming(value as GROUP_NAMING);
 		}
 	}
 

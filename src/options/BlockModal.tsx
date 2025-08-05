@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "preact/hooks";
-import { BlockList, blockHint, getOneStorageItem } from "../const";
+import { BlockList, TabiusStorage, blockHint, getOneStorageItem } from "../const";
 import { generateId, isValidUrl } from "../helpers";
 import { TrafficLightButton } from "../components/TrafficLightButton";
 import { ToastContext } from "../context/ToastContext";
@@ -36,49 +36,45 @@ export default function BlockModal({
 		}
 	}
 
-	function addNewBlock() {
+	async function addNewBlock() {
 		const id = generateId();
 
 		if (!isValidUrl(url)) {
 			showToastNotification("Please enter a valid url.", "red");
-		} else {
-			const newSite: BlockList = {
-				id: id,
-				blockedUrl: url,
-			};
+			return;
+		}
+		const newSite: BlockList = {
+			id: id,
+			blockedUrl: url,
+		};
 
-			let newBlockList = [...blockedSites, newSite];
+		let newBlockList = [...blockedSites, newSite];
 
-			try {
-				chrome.storage.sync.set(
-					{
-						blocklist: newBlockList,
-					},
-					function () {
-						setBlockedSites(newBlockList);
-						setUrl("");
-						showToastNotification("Blacklisted site saved.", "green");
-					}
-				);
-			} catch (error) {
-				showToastNotification("Error saving item", "red");
+		try {
+			const newStorage: Partial<TabiusStorage> = {
+				blocklist: newBlockList,
 			}
+			await chrome.storage.sync.set(newStorage);
+
+			setBlockedSites(newBlockList);
+			setUrl("");
+			showToastNotification("Blacklisted site saved.", "green");
+		} catch (error) {
+			showToastNotification("Error saving item", "red");
 		}
 	}
 
-	function deleteRule(id: string) {
+	async function deleteRule(id: string) {
 		let newArray = blockedSites.filter((item) => item.id !== id); // replace this with actually deleting the rule in the localstorage
 
 		try {
-			chrome.storage.sync.set(
-				{
-					blocklist: newArray,
-				},
-				function () {
-					setBlockedSites(newArray);
-					showToastNotification("Blacklisted site deleted.", "green");
-				}
-			);
+
+			const newStorage: Partial<TabiusStorage> = {
+				blocklist: newArray,
+			}
+			await chrome.storage.sync.set(newStorage);
+			setBlockedSites(newArray);
+			showToastNotification("Blacklisted site deleted.", "green");
 		} catch (error) {
 			showToastNotification("Storage error", "red");
 		}

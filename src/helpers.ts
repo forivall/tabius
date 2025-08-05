@@ -1,5 +1,5 @@
 import { BlockRule, getHostname } from "./background/background";
-import { BlockList, EXCLUDED_URL, getOneStorageItem } from "./const";
+import { BlockList, EXCLUDED_URL, TabiusStorage, getOneStorageItem } from "./const";
 
 export function isTheURLNative(url?: string) {
 	if (!url) {
@@ -46,9 +46,10 @@ export async function addUrlToBlocklist(url?: string) {
 
 		let newBlockList = [...blocklist, newSite];
 
-		chrome.storage.sync.set({
+		const newStorage: Partial<TabiusStorage> = {
 			blocklist: newBlockList
-		});
+		}
+		await chrome.storage.sync.set(newStorage);
 
 		return true;
 	} catch (error) {
@@ -67,9 +68,10 @@ export async function deleteUrlFromBlocklist(url?: string) {
 			(item: BlockRule) => getHostname(item.blockedUrl) !== getHostname(url)
 		);
 
-		chrome.storage.sync.set({
+		const newStorage: Partial<TabiusStorage> = {
 			blocklist: rules,
-		});
+		}
+		await chrome.storage.sync.set(newStorage);
 
 		return true;
 	} catch (error) {

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "preact/hooks";
-import { Colors, CustomRule, customHint, getOneStorageItem } from "../const";
+import { Colors, CustomRule, TabiusStorage, customHint, getOneStorageItem } from "../const";
 import { TrafficLightButton } from "../components/TrafficLightButton";
 import { generateId, isValidUrl } from "../helpers";
 import { IconButton } from "../components/TrafficLightButton";
@@ -33,7 +33,7 @@ export default function CustomModal({
 		}
 	}
 
-	function addNewRule() {
+	async function addNewRule() {
 		const id = generateId();
 
 		if (!isValidUrl(url)) {
@@ -49,44 +49,39 @@ export default function CustomModal({
 			let newCustomRules = [...customRules, newRule];
 
 			try {
-				chrome.storage.sync.set(
-					{
-						customrules: newCustomRules,
-					},
-					function () {
-						setCustomRules(newCustomRules);
-						// Update status to let user know options were saved.
-						showToastNotification("New rule saved", "green");
-						setUrl("");
-						setAlias("");
-						setColor("");
-					}
-				);
+
+				const newStorage: Partial<TabiusStorage> = {
+					customrules: newCustomRules,
+				};
+				await chrome.storage.sync.set(newStorage);
+				setCustomRules(newCustomRules);
+				// Update status to let user know options were saved.
+				showToastNotification("New rule saved", "green");
+				setUrl("");
+				setAlias("");
+				setColor("");
 			} catch (error) {
 				showToastNotification("Error saving item", "red");
 			}
 		}
 	}
 
-	function deleteRule(id: string) {
+	async function deleteRule(id: string) {
 		let newArray = customRules.filter((item) => item.id !== id); // replace this with actually deleting the rule in the localstorage
 
 		try {
-			chrome.storage.sync.set(
-				{
-					customrules: newArray,
-				},
-				function () {
-					setCustomRules(newArray);
-					showToastNotification("Custom rule deleted", "green");
-				}
-			);
+			const newStorage: Partial<TabiusStorage> = {
+				customrules: newArray,
+			};
+			await chrome.storage.sync.set(newStorage);
+			setCustomRules(newArray);
+			showToastNotification("Custom rule deleted", "green");
 		} catch (error) {
 			showToastNotification("Storage error", "red");
 		}
 	}
 
-	function editRule(
+	async function editRule(
 		id: string,
 		newUrl: string,
 		newAlias: string,
@@ -103,15 +98,13 @@ export default function CustomModal({
 		restArray.push(editedRule);
 
 		try {
-			chrome.storage.sync.set(
-				{
-					customrules: restArray,
-				},
-				function () {
-					showToastNotification("Custom Rule updated.", "green");
-					setCustomRules(restArray);
-				}
-			);
+			const newStorage: Partial<TabiusStorage> = {
+				customrules: restArray,
+			};
+			await chrome.storage.sync.set(newStorage);
+			setCustomRules(restArray);
+			showToastNotification("Custom Rule updated.", "green");
+			setCustomRules(restArray);
 		} catch (error) {
 			showToastNotification("Error editing item", "red");
 		}

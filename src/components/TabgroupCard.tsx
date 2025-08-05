@@ -63,7 +63,7 @@ TabgroupCardProps) {
 
 	async function minimizeGroup(e?: MouseEvent) {
 		e?.stopImmediatePropagation(); //prevents parent event getting triggered
-		const updateProperties = {
+		const updateProperties: chrome.tabGroups.UpdateProperties = {
 			collapsed: true,
 		};
 		try {

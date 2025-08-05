@@ -33,47 +33,56 @@ export type SavedGroup = {
 	tabs: chrome.tabs.Tab[];
 };
 
-export type StorageKey =
-	| "lonely"
-	| "autocollapse"
-	| "blocklist"
-	| "customrules"
-	| "maximum"
-	| "groupby"
-	| "naming"
-	| "regardless"
-	| "savedgroups"
-	| "savedgroupids";
-
-export async function getOneStorageItem(itemKey: StorageKey) {
-	try {
-		return chrome.storage.sync.get(itemKey);
-	} catch (error) {}
-}
-//TODO: make the return value typesafe. DONE
-
-export async function setOneStorageObject(
-	itemKey: StorageKey,
-	value: boolean | number | string
-) {
-	try {
-		chrome.storage.sync.set({ [itemKey]: value });
-	} catch (error) {}
-}
-
-export async function getMultipleStorageItems(itemKeys: StorageKey[]) {
-	return chrome.storage.sync.get([...itemKeys]);
-}
-
-type StorageObject = {
-	itemKey: StorageKey;
-	value: boolean | number | string;
+export interface TabiusStorage {
+	lonely: boolean;
+	autocollapse: boolean;
+	blocklist: BlockList[];
+	customrules: CustomRule[];
+	maximum: number;
+	groupby: GROUP_BY;
+	naming: GROUP_NAMING;
+	regardless: boolean;
+	savedgroups: unknown[];
+	savedgroupids: string[];
 };
 
-export async function setMultipleStorageObjects(items: StorageObject[]) {
-	try {
-		chrome.storage.sync.set({ ...items });
-	} catch (error) {}
+export type StorageKey = keyof TabiusStorage;
+
+export const storageDefaults: Readonly<TabiusStorage> = {
+	lonely: false,
+	autocollapse: false,
+	maximum: 0,
+	regardless: false,
+	groupby: 'sot',
+	naming: 'dom',
+	blocklist: [],
+	customrules: [],
+	savedgroups: [],
+	savedgroupids: [],
+}
+export async function getOneStorageItem<K extends StorageKey>(itemKey: K) {
+	const result = await chrome.storage.sync.get(itemKey);
+	if (!(itemKey in result)) {
+		result[itemKey] = storageDefaults[itemKey];
+	}
+	return result as Pick<TabiusStorage, K>;
+}
+
+export async function setOneStorageObject<K extends StorageKey>(
+	itemKey: K,
+	value: TabiusStorage[K]
+) {
+	await chrome.storage.sync.set({ [itemKey]: value });
+}
+
+export async function getMultipleStorageItems<K extends StorageKey>(itemKeys: readonly K[]) {
+	const result = await chrome.storage.sync.get([...itemKeys]);
+	for (const key of itemKeys) {
+		if (!(key in result)) {
+			result[key] = storageDefaults[key];
+		}
+	}
+	return result as Pick<TabiusStorage, K>;
 }
 
 export type GROUP_BY = "sot" | "sd";
@@ -93,7 +102,7 @@ export type CustomRule = {
 	id: string;
 	url: string;
 	alias: string;
-	color?: chrome.tabGroups.ColorEnum;
+	color?: chrome.tabGroups.ColorEnum | "";
 };
 
 export const blockHint = `Please put the website URL in this format: "https://somewebsite.com"

@@ -12,7 +12,7 @@ import {
 	// IconButton,
 	TrafficLightButton,
 } from "./components/TrafficLightButton";
-import { SavedGroup, getOneStorageItem } from "./const";
+import { SavedGroup, TabiusStorage, getOneStorageItem } from "./const";
 import SavedGroupCard from "./components/SavedGroupCard";
 import ToastContextProvider, { ToastContext } from "./context/ToastContext";
 
@@ -185,9 +185,10 @@ const ActionPage = () => {
 		//saving the ids first
 		//8KB limit / 36 bytes uuid = 227 entries, should be enough
 		try {
-			chrome.storage.sync.set({
+			const newStorage: Partial<TabiusStorage> = {
 				savedgroupids: newSavedGroupIds,
-			});
+			}
+			chrome.storage.sync.set(newStorage);
 
 			setSavedGroupIds(newSavedGroupIds);
 		} catch (error) {
@@ -268,28 +269,24 @@ const ActionPage = () => {
 		}
 	}
 
-	function deleteSavedGroup(id: string) {
+	async function deleteSavedGroup(id: string) {
 		//removing the id, from id list
 		let sgids = savedGroupIds.filter((item) => item !== id);
 
 		//removing the group from group list
 		let sg = savedGroups.filter((item) => item.id !== id);
 		try {
-			chrome.storage.sync.set(
-				{
-					savedgroupids: sgids,
-				},
-				function () {
-					setSavedGroupIds(sgids);
-					// set_status(" deleted.");
-					//now I have to actually delete the savedGroup
+			const newStorage: Partial<TabiusStorage> = {
+				savedgroupids: sgids,
+			}
+			await chrome.storage.sync.set(newStorage);
 
-					chrome.storage.sync.remove(id, () => {
-						//oh no callback hell
-						setSavedGroups(sg);
-					});
-				}
-			);
+			setSavedGroupIds(sgids);
+			// set_status(" deleted.");
+			//now I have to actually delete the savedGroup
+
+			await chrome.storage.sync.remove(id);
+			setSavedGroups(sg);
 		} catch (error) {
 			showToastNotification("Storage error", "red");
 		}
