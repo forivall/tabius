@@ -61,6 +61,24 @@ TabgroupCardProps) {
 		e.dataTransfer?.setData("text", `${id}`);
 	}
 
+	async function sortTabs(e?: MouseEvent) {
+		e?.stopImmediatePropagation();
+		const tabs = await chrome.tabs.query({ groupId: id });
+		const sortedTabs = [...tabs].sort((a, b) => a.url?.localeCompare(b.url ?? '') ?? -1);
+		// TODO: find a better sorting api in chrome tabs api
+		for (let i = 0; i < tabs.length; i++) {
+			const id = sortedTabs[i].id;
+			if (id) {
+				await chrome.tabs.move(id, { index: -1 });
+			}
+		}
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		await chrome.tabs.group({
+			groupId: id,
+			tabIds: sortedTabs.map(({ id }) => id).filter((id): id is number => id != null),
+		});
+	}
+
 	async function minimizeGroup(e?: MouseEvent) {
 		e?.stopImmediatePropagation(); //prevents parent event getting triggered
 		const updateProperties: chrome.tabGroups.UpdateProperties = {
@@ -116,6 +134,12 @@ TabgroupCardProps) {
 					<span className="tabgroupCount">{count}</span>
 				</div>
 				<div className="trafficLights">
+					<TrafficLightButton
+						onClick={sortTabs}
+						icon="/icons/sort.svg"
+						color="#e388e2"
+						tooltip="Sort tabs"
+					/>
 					<TrafficLightButton
 						onClick={minimizeGroup}
 						icon="/icons/minus.svg"
